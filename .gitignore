@@ -1,0 +1,35 @@
+# Build outputs (re-fetched / regenerated, not tracked)
+firmware-extraction/pico-glitcher/build/
+firmware-extraction/pico-glitcher/pico-sdk/
+charapp/charapp/Debug/
+
+# pico-glitcher: build artifacts, sweep CSVs, dump logs, extracted deliverables
+# (flash.bin / ccfg.bin are the extracted CC2340 flash + CCFG — delivered separately)
+firmware-extraction/pico-glitcher/*.bin
+firmware-extraction/pico-glitcher/*.csv
+firmware-extraction/pico-glitcher/*.uf2
+firmware-extraction/pico-glitcher/*.log
+
+# CCStudio: keep only project.json under .ccs/, ignore build descriptors + other state
+charapp/charapp/.ccs/*
+!charapp/charapp/.ccs/project.json
+
+# Python
+__pycache__/
+*.pyc
+
+# Ghidra project locks
+CC2340-ROM/*.lock
+CC2340-ROM/*.lock~
+
+# Editor / office temp
+.~lock.*#
+*.swp
+*.bak
+
+# CCStudio auto-regenerates this file on every project open, with machine-specific paths
+charapp/charapp/CLAUDE.md
+
+# repo-root .vscode/ — machine-specific VSCode state (CMake CSD, etc.)
+/.vscode/
+

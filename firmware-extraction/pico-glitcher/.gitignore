@@ -1,0 +1,12 @@
+build/
+venv/
+__pycache__/
+plots/
+stats/
+pico-sdk/
+*.stdout
+*.bak
+.DS_Store
+*.swp
+.vscode/
+.idea/
