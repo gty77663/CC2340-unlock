@@ -1,0 +1,6 @@
+si SWD
+speed 4000
+connect
+mem32 0x0F000000 4
+savebin cc2340_rom.bin 0x0F000000 0x3000
+q
