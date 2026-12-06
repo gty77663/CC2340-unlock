@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "ms-debug": {
+      "command": "${userHome}/.config/Texas Instruments/CCSVSC/resources/nodejs_24_21_0/node",
+      "args": [
+        "${userHome}/.vscode/extensions/ti-development-tools.ccstudio-ai-1.0.4000/dist/mcp-server-proxy.js",
+        "ms-debug"
+      ],
+      "__comment": "DO NOT MODIFY: Managed by CCStudio extension"
+    },
+    "ccstudio-sysconfig": {
+      "command": "${userHome}/.config/Texas Instruments/CCSVSC/resources/nodejs_24_21_0/node",
+      "args": [
+        "${userHome}/.vscode/extensions/ti-development-tools.ccstudio-ai-1.0.4000/dist/mcp-server-proxy.js",
+        "sysconfig"
+      ],
+      "__comment": "DO NOT MODIFY: Managed by CCStudio extension"
+    }
+  }
+}

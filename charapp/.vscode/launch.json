@@ -1,0 +1,35 @@
+{
+    "configurations": [
+        {
+            "name": "charapp:Debug (J-Link)",
+            "type": "ccs-openocd",
+            "request": "launch",
+            "servertype": "jlink",
+            "interface": "swd",
+            "device": "CC2340R5",
+            "serverpath": "${env:JLINK_GDB_SERVER}",
+            "gdbPath": "${env:ARM_GDB}",
+            "cwd": "${workspaceFolder}/charapp/Debug",
+            "executable": "./charapp.out",
+            "runToEntryPoint": "main"
+        },
+        {
+            "name": "charapp:Debug (XDS110)",
+            "type": "ccs-openocd",
+            "request": "launch",
+            "device": "CC2340R5",
+            "cwd": "${workspaceFolder}/charapp/Debug",
+            "executable": "./charapp.out",
+            "runToEntryPoint": "main"
+        },
+        {
+            "name": "charapp:Debug",
+            "type": "ccs-openocd",
+            "request": "launch",
+            "device": "CC2340R5",
+            "cwd": "${workspaceFolder}/charapp/Debug",
+            "executable": "./charapp.out",
+            "runToEntryPoint": "main"
+        }
+    ]
+}

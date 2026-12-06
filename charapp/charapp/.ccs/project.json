@@ -1,0 +1,61 @@
+{
+    "version": "1.0.0",
+    "type": "executable",
+    "device": "CC2340R5",
+    "deviceFamily": "TMS470",
+    "deviceCoreType": "Cortex M",
+    "updateMakefilesAutomatically": true,
+    "configurations": [
+        {
+            "name": "Debug",
+            "toolChain": "TICLANG",
+            "buildArtifact": "${CCS_PROJECT_NAME}.out",
+            "compiler": "compiler:com.ti.arm.clang@4.0.4.LTS",
+            "products": [
+                "product:com.ti.SIMPLELINK_LOWPOWER_F3_SDK@9.23.0.27",
+                "product:sysconfig@1.29.1"
+            ],
+            "enableSysConfigTool": true,
+            "sysConfigToolFlags": [
+                "--product ${COM_TI_SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR}/.metadata/product.json",
+                "--compiler ticlang",
+                "--output syscfg"
+            ],
+            "compilerToolFlags": [
+                "-I${CCS_PROJECT_ROOT}",
+                "-I${CCS_PROJECT_BUILD_DIR}",
+                "-Oz",
+                "-I${COM_TI_SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR}/source",
+                "-I${COM_TI_SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR}/kernel/nortos",
+                "-I${COM_TI_SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR}/kernel/nortos/posix",
+                "-mcpu=cortex-m0plus",
+                "-march=thumbv6m",
+                "-mfloat-abi=soft",
+                "-mthumb",
+                "-Wall",
+                "-I${CCS_PROJECT_BUILD_DIR}/syscfg",
+                "-g"
+            ],
+            "linkerToolFlags": [
+                "-Wl,-i${COM_TI_SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR}/source",
+                "-Wl,-i${COM_TI_SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR}/kernel/nortos",
+                "-Wl,-i${CCS_PROJECT_BUILD_DIR}/syscfg",
+                "-Wl,-lti_utils_build_linker.cmd.genlibs",
+                "-Wl,--rom_model",
+                "-Wl,--warn_sections",
+                "-Wl,-i${CCS_COMPILER_ROOT}/lib",
+                "-Wl,-llibc.a"
+            ],
+            "postBuildSteps": [
+                "${COM_TI_SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR}/tools/common/crc_tool/crc_tool patch-image --elf ${CCS_PROJECT_BUILD_DIR}/${CCS_BUILD_ARTIFACT_BASE_NAME}.out --symbol-prefix ti_utils_build_GenMap_sym_CRC --output ${CCS_PROJECT_BUILD_DIR}/${CCS_BUILD_ARTIFACT_BASE_NAME}.out",
+                "${CCS_COMPILER_ROOT}/bin/tiarmobjcopy -O ihex ${CCS_PROJECT_BUILD_DIR}/${CCS_BUILD_ARTIFACT_BASE_NAME}.out ${CCS_PROJECT_BUILD_DIR}/${CCS_BUILD_ARTIFACT_BASE_NAME}.hex"
+            ]
+        }
+    ],
+    "sourceFolders": [
+        "."
+    ],
+    "externalResources": [
+        "Board.html -> ${COM_TI_SIMPLELINK_LOWPOWER_F3_SDK_INSTALL_DIR}/source/ti/boards/LP_EM_CC2340R5/Board.html"
+    ]
+}
