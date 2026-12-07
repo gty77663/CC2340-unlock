@@ -1,0 +1,420 @@
+ros@ros-desktop:/mnt/nvme_big/Projects/hardware/ESL_study/ImagotagVusion/EDG5-0210-A$ python3 jlink/ccfg_tool.py
+=== CC2340R5 CCFG tool ===  (blank part only; keeps chip-erase recovery open)
+
+allowDebugPort (allow/forbid) [allow]: forbid
+authorization (open/password/forbid) [open]: 
+flash a stub app so there is something to run (y/n) [y]: 
+
+--- CCFG to flash ---
+  permissions      = 0x0AAAAAAA  (allowDebugPort=FORBID, allowChipErase=ALLOW)
+  debugCfg.auth    = 0x5A   (open)
+  allowBldr(dbg)   = FORBID
+  pAppVtor         = 0x00000000 
+  saciTimeout      = ~1024 ms
+  image CRCs: bootCfg=0x6522DF69 central=0x145A78CB userRec=0x8F05A5BF debugCfg=0xFE929EC2
+
+  !! allowDebugPort=FORBID: after reset, normal SWD attach will DIE post-boot.
+     Recover with:  python ccfg_tool.py recover
+
+write blank image to ./ccfg.bin and flash now? (flash/save/abort) [save]: flash
+[+] wrote ccfg.bin
+connect J-Link and flash? (y/n) [n]: y
+[+] connected: core id = 0x6BA02477
+[*] erasing chip...
+[+] erase done
+[*] flashing stub app (12 B) @ 0x00000000
+[*] flashing CCFG (2048 B) @ 0x4E020000
+[+] CCFG verified (readback matches)
+
+[*] reset + probe...
+CPU could not be halted
+CPU could not be halted
+CPU could not be halted
+Could not start CPU core. (ErrorCode: -1)
+Failed to halt CPU.
+[!] reset/halt FAILED (Unspecified error.) -> AHB-AP likely closed (authorization=forbid or port disabled)
+CPU could not be halted
+Could not start CPU core. (ErrorCode: -1)
+ros@ros-desktop:/mnt/nvme_big/Projects/hardware/ESL_study/ImagotagVusion/EDG5-0210-A$ JLinkExe 
+SEGGER J-Link Commander V9.98 (Compiled Nov 25 2026 20:09:04)
+DLL version V9.98, compiled Nov 25 2026 20:03:45
+
+Connecting to J-Link ...O.K.
+Firmware: J-Link EDU Mini V1 compiled Nov 24 2026 11:41:27
+Hardware version: V1.00
+J-Link uptime (since boot): 0d 19h 17m 02s
+S/N: 801042649
+License(s): FlashBP,GDB
+USB speed mode: Full speed (12 MBit/s)
+VTref=2.961V
+
+
+Type "connect" to establish a target connection, '?' for help
+J-Link>connect
+Please specify device / core. <Default>: CC2340R5
+Type '?' for selection dialog
+Device>
+Please specify target interface:
+  J) JTAG (Default)
+  S) SWD
+  T) cJTAG
+TIF>s
+Specify target interface speed [kHz]. <Default>: 4000 kHz
+Speed>
+Device "CC2340R5" selected.
+
+
+Connecting to target via SWD
+ConfigTargetSettings() start
+Flash breakpoints are disabled.
+ConfigTargetSettings() end - Took 14us
+InitTarget() start
+  CFG-AP DEVICEID: 0x1BB8402F
+    PG2.0 device detected
+  CFG-AP DEVICESTATUS: 0x020D2005
+  Checking if AHB-AP is enabled...
+    AHB-AP disabled --> Continuing connect sequence...
+  Executing reset via SEC-AP in order to enter SACI mode...
+    O.K.
+  Checking if authentication is required...
+    O.K.
+  Executing exit SACI mode sequence...
+    O.K.
+  Checking if AHB-AP is enabled...
+    AHB-AP disabled
+  Executing reset via SEC-AP in order to enter SACI mode...
+    O.K.
+Authentication is required or an invalid CCFG block was detected.
+ If Authentication is required refer to the following article: https://kb.segger.com/TI_CC2340#Security
+If the CCFG block is invalid, the device needs to be chip-erased, to connect to the debugger.
+Note: This will erase the complete internal memory and program default values to the CCFG area.
+Executing default behavior previously saved in the registry.
+Skipping unsecure.
+User selected to not chip erase the secured device. Debugging is not possible.
+InitTarget() end - Took 216ms
+Connect failed. Resetting via Reset pin and trying again.
+ConfigTargetSettings() start
+Flash breakpoints are disabled.
+ConfigTargetSettings() end - Took 12us
+
+****** Error: J-Link script file function InitTarget() returned with error code -1
+InitTarget() start
+  CFG-AP DEVICEID: 0x1BB8402F
+    PG2.0 device detected
+  CFG-AP DEVICESTATUS: 0x020D2005
+  Checking if AHB-AP is enabled...
+    AHB-AP disabled --> Continuing connect sequence...
+  Executing reset via SEC-AP in order to enter SACI mode...
+    O.K.
+  Checking if authentication is required...
+    O.K.
+  Executing exit SACI mode sequence...
+    O.K.
+  Checking if AHB-AP is enabled...
+    AHB-AP disabled
+  Executing reset via SEC-AP in order to enter SACI mode...
+    O.K.
+Authentication is required or an invalid CCFG block was detected.
+ If Authentication is required refer to the following article: https://kb.segger.com/TI_CC2340#Security
+If the CCFG block is invalid, the device needs to be chip-erased, to connect to the debugger.
+Note: This will erase the complete internal memory and program default values to the CCFG area.
+Executing default behavior previously saved in the registry.
+Skipping unsecure.
+User selected to not chip erase the secured device. Debugging is not possible.
+InitTarget() end - Took 213ms
+
+****** Error: J-Link script file function InitTarget() returned with error code -1
+Error occurred: Could not connect to the target device.
+For troubleshooting steps visit: https://kb.segger.com/J-Link_Troubleshooting
+J-Link>
+
+
+
+
+
+
+
+
+
+=================================2nd test==========================================
+
+
+
+
+
+
+
+
+
+
+
+ros@ros-desktop:/mnt/nvme_big/Projects/hardware/ESL_study/ImagotagVusion/EDG5-0210-A/jlink$ python3 ccfg_tool.py 
+=== CC2340R5 CCFG tool ===  (blank part only; keeps chip-erase recovery open)
+
+allowDebugPort (allow/forbid) [allow]: 
+authorization (open/password/forbid) [open]: forbid
+flash a stub app so there is something to run (y/n) [y]: 
+
+--- CCFG to flash ---
+  permissions      = 0xAAAAAAAA  (allowDebugPort=ALLOW, allowChipErase=ALLOW)
+  debugCfg.auth    = 0x00   (forbid)
+  allowBldr(dbg)   = FORBID
+  pAppVtor         = 0x00000000 
+  saciTimeout      = ~1024 ms
+  image CRCs: bootCfg=0x6522DF69 central=0x5A50D874 userRec=0x8F05A5BF debugCfg=0x654298BA
+
+write blank image to ./ccfg.bin and flash now? (flash/save/abort) [save]: flash
+[+] wrote ccfg.bin
+connect J-Link and flash? (y/n) [n]: y
+[+] connected: core id = 0x6BA02477
+[*] erasing chip...
+[+] erase done
+[*] flashing stub app (12 B) @ 0x00000000
+[*] flashing CCFG (2048 B) @ 0x4E020000
+[+] CCFG verified (readback matches)
+
+[*] reset + probe...
+CPU could not be halted
+CPU could not be halted
+CPU could not be halted
+Failed to halt CPU.
+[!] reset/halt FAILED (Unspecified error.) -> AHB-AP likely closed (authorization=forbid or port disabled)
+CPU could not be halted
+ros@ros-desktop:/mnt/nvme_big/Projects/hardware/ESL_study/ImagotagVusion/EDG5-0210-A/jlink$ JLinkExe 
+SEGGER J-Link Commander V9.98 (Compiled Nov 25 2026 20:09:04)
+DLL version V9.98, compiled Nov 25 2026 20:03:45
+
+Connecting to J-Link ...O.K.
+Firmware: J-Link EDU Mini V1 compiled Nov 24 2026 11:41:27
+Hardware version: V1.00
+J-Link uptime (since boot): 0d 00h 16m 36s
+S/N: 801042649
+License(s): FlashBP,GDB
+USB speed mode: Full speed (12 MBit/s)
+VTref=2.949V
+
+
+Type "connect" to establish a target connection, '?' for help
+J-Link>connect
+Please specify device / core. <Default>: CC2340R5
+Type '?' for selection dialog
+Device>
+Please specify target interface:
+  J) JTAG (Default)
+  S) SWD
+  T) cJTAG
+TIF>s
+Specify target interface speed [kHz]. <Default>: 4000 kHz
+Speed>
+Device "CC2340R5" selected.
+
+
+Connecting to target via SWD
+ConfigTargetSettings() start
+Flash breakpoints are disabled.
+ConfigTargetSettings() end - Took 11us
+InitTarget() start
+  CFG-AP DEVICEID: 0x1BB8402F
+    PG2.0 device detected
+  CFG-AP DEVICESTATUS: 0x020D2005
+  Checking if AHB-AP is enabled...
+    AHB-AP disabled --> Continuing connect sequence...
+  Executing reset via SEC-AP in order to enter SACI mode...
+    O.K.
+  Checking if authentication is required...
+    Authentication required or invalid CCFG block.
+Skipping unsecure.
+User selected to not chip erase the secured device. Debugging is not possible.
+InitTarget() end - Took 3.54s
+Connect failed. Resetting via Reset pin and trying again.
+ConfigTargetSettings() start
+Flash breakpoints are disabled.
+ConfigTargetSettings() end - Took 15us
+
+****** Error: J-Link script file function InitTarget() returned with error code -1
+InitTarget() start
+  CFG-AP DEVICEID: 0x1BB8402F
+    PG2.0 device detected
+  CFG-AP DEVICESTATUS: 0x020D2005
+  Checking if AHB-AP is enabled...
+    AHB-AP disabled --> Continuing connect sequence...
+  Executing reset via SEC-AP in order to enter SACI mode...
+    O.K.
+  Checking if authentication is required...
+    Authentication required or invalid CCFG block.
+Skipping unsecure.
+User selected to not chip erase the secured device. Debugging is not possible.
+InitTarget() end - Took 1.00s
+
+****** Error: J-Link script file function InitTarget() returned with error code -1
+Error occurred: Could not connect to the target device.
+For troubleshooting steps visit: https://kb.segger.com/J-Link_Troubleshooting
+J-Link>
+
+
+
+
+
+
+
+
+
+=================================3nd test==========================================
+
+
+
+
+
+
+
+
+
+
+ros@ros-desktop:/mnt/nvme_big/Projects/hardware/ESL_study/ImagotagVusion/EDG5-0210-A/jlink$ python3 ccfg_tool.py 
+=== CC2340R5 CCFG tool ===  (blank part only; keeps chip-erase recovery open)
+
+allowDebugPort (allow/forbid) [allow]: forbid
+authorization (open/password/forbid) [open]: forbid
+flash a stub app so there is something to run (y/n) [y]: y
+
+--- CCFG to flash ---
+  permissions      = 0x0AAAAAAA  (allowDebugPort=FORBID, allowChipErase=ALLOW)
+  debugCfg.auth    = 0x00   (forbid)
+  allowBldr(dbg)   = FORBID
+  pAppVtor         = 0x00000000 
+  saciTimeout      = ~1024 ms
+  image CRCs: bootCfg=0x6522DF69 central=0x145A78CB userRec=0x8F05A5BF debugCfg=0x654298BA
+
+  !! allowDebugPort=FORBID: after reset, normal SWD attach will DIE post-boot.
+     Recover with:  python ccfg_tool.py recover
+
+write blank image to ./ccfg.bin and flash now? (flash/save/abort) [save]: flash
+[+] wrote ccfg.bin
+connect J-Link and flash? (y/n) [n]: y
+[+] connected: core id = 0x6BA02477
+[*] erasing chip...
+[+] erase done
+[*] flashing stub app (12 B) @ 0x00000000
+[*] flashing CCFG (2048 B) @ 0x4E020000
+[+] CCFG verified (readback matches)
+
+[*] reset + probe...
+CPU could not be halted
+CPU could not be halted
+CPU could not be halted
+Failed to halt CPU.
+[!] reset/halt FAILED (Unspecified error.) -> AHB-AP likely closed (authorization=forbid or port disabled)
+CPU could not be halted
+ros@ros-desktop:/mnt/nvme_big/Projects/hardware/ESL_study/ImagotagVusion/EDG5-0210-A/jlink$ JLinkExe 
+SEGGER J-Link Commander V9.98 (Compiled Nov 25 2026 20:09:04)
+DLL version V9.98, compiled Nov 25 2026 20:03:45
+
+Connecting to J-Link ...O.K.
+Firmware: J-Link EDU Mini V1 compiled Nov 24 2026 11:41:27
+Hardware version: V1.00
+J-Link uptime (since boot): 0d 00h 23m 35s
+S/N: 801042649
+License(s): FlashBP,GDB
+USB speed mode: Full speed (12 MBit/s)
+VTref=2.954V
+
+
+Type "connect" to establish a target connection, '?' for help
+J-Link>connect
+Please specify device / core. <Default>: CC2340R5
+Type '?' for selection dialog
+Device>
+Please specify target interface:
+  J) JTAG (Default)
+  S) SWD
+  T) cJTAG
+TIF>s
+Specify target interface speed [kHz]. <Default>: 4000 kHz
+Speed>
+Device "CC2340R5" selected.
+
+
+Connecting to target via SWD
+ConfigTargetSettings() start
+Flash breakpoints are disabled.
+ConfigTargetSettings() end - Took 12us
+InitTarget() start
+  CFG-AP DEVICEID: 0x1BB8402F
+    PG2.0 device detected
+  CFG-AP DEVICESTATUS: 0x020D2005
+  Checking if AHB-AP is enabled...
+    AHB-AP disabled --> Continuing connect sequence...
+  Executing reset via SEC-AP in order to enter SACI mode...
+    O.K.
+  Checking if authentication is required...
+    Authentication required or invalid CCFG block.
+Skipping unsecure.
+User selected to not chip erase the secured device. Debugging is not possible.
+InitTarget() end - Took 2.44s
+Connect failed. Resetting via Reset pin and trying again.
+ConfigTargetSettings() start
+Flash breakpoints are disabled.
+ConfigTargetSettings() end - Took 18us
+
+****** Error: J-Link script file function InitTarget() returned with error code -1
+InitTarget() start
+  CFG-AP DEVICEID: 0x1BB8402F
+    PG2.0 device detected
+  CFG-AP DEVICESTATUS: 0x020D2005
+  Checking if AHB-AP is enabled...
+    AHB-AP disabled --> Continuing connect sequence...
+  Executing reset via SEC-AP in order to enter SACI mode...
+    O.K.
+  Checking if authentication is required...
+    Authentication required or invalid CCFG block.
+Skipping unsecure.
+User selected to not chip erase the secured device. Debugging is not possible.
+InitTarget() end - Took 825ms
+
+****** Error: J-Link script file function InitTarget() returned with error code -1
+Error occurred: Could not connect to the target device.
+For troubleshooting steps visit: https://kb.segger.com/J-Link_Troubleshooting
+J-Link>connect
+Device "CC2340R5" selected.
+
+
+Connecting to target via SWD
+ConfigTargetSettings() start
+Flash breakpoints are disabled.
+ConfigTargetSettings() end - Took 10us
+InitTarget() start
+  CFG-AP DEVICEID: 0x1BB8402F
+    PG2.0 device detected
+  CFG-AP DEVICESTATUS: 0x020D2005
+  Checking if AHB-AP is enabled...
+    AHB-AP disabled --> Continuing connect sequence...
+  Executing reset via SEC-AP in order to enter SACI mode...
+    O.K.
+  Checking if authentication is required...
+    Authentication required or invalid CCFG block.
+Skipping unsecure.
+User selected to not chip erase the secured device. Debugging is not possible.
+InitTarget() end - Took 1.53s
+ConfigTargetSettings() start
+Flash breakpoints are disabled.
+ConfigTargetSettings() end - Took 14us
+
+****** Error: J-Link script file function InitTarget() returned with error code -1
+InitTarget() start
+  CFG-AP DEVICEID: 0x1BB8402F
+    PG2.0 device detected
+  CFG-AP DEVICESTATUS: 0x020D2005
+  Checking if AHB-AP is enabled...
+    AHB-AP disabled --> Continuing connect sequence...
+  Executing reset via SEC-AP in order to enter SACI mode...
+    O.K.
+  Checking if authentication is required...
+    Authentication required or invalid CCFG block.
+Skipping unsecure.
+User selected to not chip erase the secured device. Debugging is not possible.
+InitTarget() end - Took 541ms
+
+****** Error: J-Link script file function InitTarget() returned with error code -1
+Error occurred: Could not connect to the target device.
+For troubleshooting steps visit
+
