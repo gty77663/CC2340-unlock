@@ -1,0 +1,66 @@
+; PIO-driven SWD per-phase bit I/O for the CC2340R5 SW-DP.
+;
+; One state machine owns SWCLK (side-set) and SWDIO (the OUT/IN base pin). The
+; CPU runs ONE phase per call -- two words pushed, one word read back -- which
+; keeps the proven C transaction logic (header / ACK / turnaround / data /
+; parity, WAIT handling) and just makes each burst of bits fast and
+; jitter-free. Within a phase every SWCLK edge is PIO-timed; between phases the
+; clock simply pauses low, which SWD tolerates.
+;
+; Per phase the CPU pushes:
+;   ctrl : bits[4:0] = nbits-1 (so 1..32 bits), bit[5] = drive (1 = SWDIO out,
+;          0 = SWDIO released/input for a read or turnaround)
+;   data : bits to shift out, LSB first (a dummy word for reads)
+; then reads back one word: the sampled bits land LSB-first in ISR[31:32-n];
+; the CPU right-shifts the result by (32-n) to align (see read helpers).
+;
+; Edge model: SWDIO is presented while SWCLK is low (a full low phase of
+; setup); SWCLK then rises and the target (and we) sample on that rising edge.
+; The exact sample instant and the input synchroniser delay want a scope check
+; on first bring-up -- adjust the [1] delays / clkdiv if ACKs come back wrong.
+
+.program swd
+.side_set 1
+
+.wrap_target
+    pull block          side 0      ; ctrl word
+    out  x, 5           side 0      ; X = nbits-1
+    out  pindirs, 1     side 0      ; SWDIO direction (drive / release)
+    pull block          side 0      ; data word
+bitloop:
+    out  pins, 1        side 0 [1]  ; SWCLK low: present data bit, let it settle
+    in   pins, 1        side 1 [1]  ; SWCLK high: sample SWDIO on the rising edge
+    jmp  x-- bitloop    side 0      ; SWCLK low: next bit
+    push block          side 0      ; return the captured word
+.wrap
+
+% c-sdk {
+#include "hardware/gpio.h"
+
+// clk_pin = SWCLK (side-set), io_pin = SWDIO (out/in). clkdiv sets the bit
+// rate: one bit is 5 PIO cycles, so bit_hz ~= clk_sys / (5 * clkdiv).
+static inline void swd_program_init(PIO pio, uint sm, uint offset,
+                                    uint clk_pin, uint io_pin, float clkdiv) {
+    pio_gpio_init(pio, clk_pin);
+    pio_gpio_init(pio, io_pin);
+    gpio_set_drive_strength(clk_pin, GPIO_DRIVE_STRENGTH_12MA);
+    gpio_set_drive_strength(io_pin,  GPIO_DRIVE_STRENGTH_12MA);
+    gpio_set_slew_rate(clk_pin, GPIO_SLEW_RATE_FAST);
+    gpio_set_slew_rate(io_pin,  GPIO_SLEW_RATE_FAST);
+    // SWCLK permanently an output; SWDIO starts as output (toggled by the
+    // program's `out pindirs`).
+    pio_sm_set_consecutive_pindirs(pio, sm, clk_pin, 1, true);
+    pio_sm_set_consecutive_pindirs(pio, sm, io_pin,  1, true);
+
+    pio_sm_config c = swd_program_get_default_config(offset);
+    sm_config_set_sideset_pins(&c, clk_pin);
+    sm_config_set_out_pins(&c, io_pin, 1);
+    sm_config_set_in_pins(&c, io_pin);
+    sm_config_set_out_shift(&c, true, false, 32);   // shift right (LSB first), no autopull
+    sm_config_set_in_shift(&c, true, false, 32);    // shift right (LSB first), no autopush
+    sm_config_set_clkdiv(&c, clkdiv);
+
+    pio_sm_init(pio, sm, offset, &c);
+    pio_sm_set_enabled(pio, sm, true);
+}
+%}
