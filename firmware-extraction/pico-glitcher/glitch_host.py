@@ -354,6 +354,7 @@ class Pico:
         saci-tools/verify_ccfg.py RESULTS table). ok=False with result_byte=None
         means a serial-transport failure before any reply was parsed.
         """
+        import re
         if len(ccfg_bytes) != 2048:
             raise ValueError("CCFG must be exactly 2048 bytes (got %d)" % len(ccfg_bytes))
         self.ser.write(b'W' + ccfg_bytes)
