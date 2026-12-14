@@ -450,7 +450,17 @@ Two pins the attack does **not** use: **GP10** (the DIO24 charapp trigger — ca
 2. `--tune-swd-pio` — find the fastest PIO SWD clock that reads DPIDR cleanly (25 MHz default; 50 MHz if the wiring is tight).
 3. `--pipeline-sweep --pipeline-anchor send` — the attack: a grid of offset × width around the ROM-derived centre (4448 samples / 17.8 µs), POR per shot, fire-on-send, probe AHB-AP; on the first OPEN it dumps main flash and CCFG over `L`. Swap in `--pipeline-continue` to score every cell instead of stopping — the characterisation run that drew the ~6% plateau above.
 
-That's the whole rig. The expensive part was never the hardware; it was knowing which 2 ns to aim at.
+The recommended first-run command on a fresh part: a tight grid centred on 17.94 µs, 40 shots per cell, scored to CSV. The glitch's optimal offset drifts a few tens of nanoseconds between builds (code placement moves the ROM anchor in XIP cache), so running this once per flashed firmware pins the peak before any extraction attempt:
+
+```bash
+./glitch_host.py --port /dev/ttyACM0 --swd-pio \
+    --pipeline-sweep --pipeline-anchor send --pipeline-continue \
+    --pipeline-omin-ns 17860 --pipeline-omax-ns 18020 --pipeline-ostep-ns 20 \
+    --pipeline-wmin-ns 12 --pipeline-wmax-ns 20 --pipeline-wstep-ns 4 \
+    --pipeline-retries 40 --pipeline-csv sweep_recharacterize.csv
+```
+
+The CSV's top-rated cell gives the `--pipeline-offset-ns` / `--pipeline-width-ns` for the single-point extraction run. That's the whole rig. The expensive part was never the hardware; it was knowing which 2 ns to aim at.
 
 **Credit.** The glitcher this builds on is [kukas/pico-glitcher](https://github.com/kukas/pico-glitcher) — an RP2040 voltage-glitching setup for TI CC-series parts. That's where the crowbar-glitching foundation and the firmware/host skeleton come from. Everything CC2340-specific here is new on top of it: the Pico-driven SWD transport and ARM dormant wake-up, the SACI mailbox and AHB-AP layers, and the send-anchored Path-2 pipeline.
 
