@@ -42,8 +42,18 @@
 #define SACI_CMD_GET_CCFG_UREC  0x04
 #define SACI_CMD_REQ_PWD_ID     0x05
 #define SACI_CMD_EXIT_SACI_HALT 0x07
+#define SACI_CMD_PROG_CCFG      0x0C   // flash-write destination = CCFG @ 0x4E020000
 #define SACI_CMD_VERIFY_MAIN    0x10
 #define SACI_CMD_TOOLS_CLIENT   0x17
+
+// PROG_CCFG / PROG_MAIN gate key. A wrong value triggers a destructive
+// tamper-erase on the target (see the writeup for why this is single-shot).
+#define SACI_FLASH_KEY          0xB7E3A08Fu
+
+// CCFG geometry (as laid out in the CC2340 TRM §9.2 Table 9-2).
+#define CCFG_ADDR               0x4E020000u
+#define CCFG_SIZE               0x800       // 2048 bytes
+#define CCFG_WORDS              512
 
 // Ready-made request headers, byte-for-byte as saci_probe.py sends them.
 // (The read probes carry wc=1 in bits 31:16; VERIFY_MAIN carries the data
@@ -111,6 +121,16 @@ static inline uint32_t saci_mk_hdr(uint8_t cmd, uint8_t seq, uint16_t wc) {
 //   0x00 blank, 0x89 not blank, 0x86 denied (allowFlashVerify FORBID).
 // Negative values are SACI_ERR_* transport failures.
 int saci_verify_blank(uint32_t addr);
+
+// PROG_CCFG: write a complete 2048-byte (512-word, little-endian) CCFG image to
+// 0x4E020000. The host is responsible for assembling the full CCFG with all
+// four part-CRCs correct (bootCfg/central/userRec/debugCfg per TRM §9.2) and
+// for honouring allowFlashProgram on the target's CURRENT CCFG. Returns the
+// SACI result byte on success, or a negative SACI_ERR_* on transport failure.
+// DESTRUCTIVE: changes the chip's debug-lock state. Only call after a
+// successful glitch has opened AHB-AP and the host has confirmed that the
+// target's current CCFG permits flash programming.
+int saci_prog_ccfg(const uint32_t words[CCFG_WORDS]);
 
 // Extract fields from the response header.
 static inline uint8_t saci_hdr_cmd   (uint32_t h) { return (uint8_t)(h & 0xFFu); }

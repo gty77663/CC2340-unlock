@@ -919,6 +919,37 @@ void core1_entry() {
             break;
         }
 
+        case 'W': { // PROG_CCFG — DESTRUCTIVE flash write to CCFG @ 0x4E020000.
+                    //   Args: 2048 bytes (512 words, LE) of a FULL, CRC-correct CCFG
+                    //         image, streamed raw after the 'W' byte.
+                    //   Precondition: SACI mailbox is live (TOOLS tier after a
+                    //   successful glitch), DP is already up, and the target's
+                    //   CURRENT CCFG permits flash programming
+                    //   (allowFlashProgram = ALLOW). The host is expected to have
+                    //   checked that before sending this command.
+                    //   Reply: W<st><res:2hex>.
+                    //     st = O ok (res = SACI result byte, 00 = SUCCESS)
+                    //        | T transport failure (res = |SACI_ERR_* code|)
+                    //   The chip won't revert to a prior CCFG — a wrong value for
+                    //   the gate key tamper-erases the chip; a bad CRC bricks CCFG
+                    //   (ROM falls back to blank-default).
+            uint32_t ccfg_words[CCFG_WORDS];
+            for (int i = 0; i < CCFG_WORDS; i++) {
+                uint8_t b0 = read_blocking_byte();
+                uint8_t b1 = read_blocking_byte();
+                uint8_t b2 = read_blocking_byte();
+                uint8_t b3 = read_blocking_byte();
+                ccfg_words[i] = (uint32_t)b0
+                              | ((uint32_t)b1 << 8)
+                              | ((uint32_t)b2 << 16)
+                              | ((uint32_t)b3 << 24);
+            }
+            int r = saci_prog_ccfg(ccfg_words);
+            if (r < 0) printf("WT%02X.", (unsigned)(-r) & 0xFFu);
+            else       printf("WO%02X.", (unsigned)r & 0xFFu);
+            break;
+        }
+
         case '\n': case '\r':
             break;
         default:

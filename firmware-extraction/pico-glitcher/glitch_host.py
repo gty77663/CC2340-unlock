@@ -341,9 +341,92 @@ class Pico:
         self.ser.write(b'z')         # any byte stops the loop; firmware then sends 'X.'
         return self._reply()
 
+    def prog_ccfg(self, ccfg_bytes, timeout_s=15.0):
+        """DESTRUCTIVE: SACI PROG_CCFG a full 2048-byte CCFG image to 0x4E020000.
+
+        ccfg_bytes must be EXACTLY 2048 bytes with all four part-CRCs correct —
+        see make_unlocked_ccfg() / recompute_ccfg_crcs(). The target's CURRENT
+        CCFG must already permit flash programming; the caller is expected to
+        have verified that from the dump.
+
+        Returns (ok, result_byte) where ok=True means SACI reported SUCCESS
+        (0x00). Non-zero result_byte is the SACI result code (see
+        saci-tools/verify_ccfg.py RESULTS table). ok=False with result_byte=None
+        means a serial-transport failure before any reply was parsed.
+        """
+        if len(ccfg_bytes) != 2048:
+            raise ValueError("CCFG must be exactly 2048 bytes (got %d)" % len(ccfg_bytes))
+        self.ser.write(b'W' + ccfg_bytes)
+        reply = self._reply(timeout_s=timeout_s)
+        m = re.match(rb'W([OT])([0-9A-Fa-f]{2})\.?', reply)
+        if not m:
+            return False, None
+        return (m.group(1) == b'O' and m.group(2) == b'00'), int(m.group(2), 16)
+
     def close(self):
         try: self.ser.close()
         except Exception: pass
+
+# ---------------- CCFG unlock helpers (standalone; no J-Link / no Pico needed)
+
+# CCFG part ranges per CC2340 TRM §9.2 Table 9-2 and
+# saci-tools/verify_ccfg.py. Each tuple is (data_ofs, data_len, crc_ofs).
+CCFG_CRC_PARTS = [
+    (0x000, 0x00C, 0x00C),                  # bootCfg
+    (0x010, 0x74C - 0x010, 0x74C),          # central (permissions @ 0x18 lives here)
+    (0x750, 0x7CC - 0x750, 0x7CC),          # userRec
+    (0x7D0, 0x7FC - 0x7D0, 0x7FC),          # debugCfg (authorization @ 0x7D0, allowBldr @ 0x7D1)
+]
+
+# Field offsets touched by the unlock. See writeup/BLOGPOST.md.
+CCFG_OFS_PERMISSIONS   = 0x018
+CCFG_OFS_AUTHORIZATION = 0x7D0
+CCFG_OFS_ALLOW_BLDR    = 0x7D1
+
+CCFG_PERM_UNLOCKED       = 0xAAAAAAAA  # all eight permission nibbles = ALLOW
+CCFG_DEBUG_AUTH_OPEN     = 0x5A         # debugCfg.authorization = OPEN (no password, no FORBID)
+CCFG_ALLOW_BLDR_OPEN     = 0x5A         # debugCfg.allowBldr = ALLOW
+
+# allowFlashProgram is the 7th nibble of permissions (bits 24..27, nibble index 6
+# counting from the LSB in the 32-bit word). The ROM check accepts any nibble
+# whose high bit set matches the ALLOW signature; 0xA = ALLOW, 0x0 = FORBID.
+def ccfg_allow_flash_program(ccfg_bytes):
+    perm = struct.unpack_from("<I", ccfg_bytes, CCFG_OFS_PERMISSIONS)[0]
+    return ((perm >> 24) & 0xF) == 0xA
+
+def recompute_ccfg_crcs(ccfg_bytes):
+    """Return a bytes copy with all four part-CRCs recomputed in place.
+    Uses the standard IEEE 802.3 CRC-32 (what the ROM validator expects, and
+    what zlib.crc32 / binascii.crc32 compute)."""
+    import zlib
+    b = bytearray(ccfg_bytes)
+    for ds, dl, co in CCFG_CRC_PARTS:
+        crc = zlib.crc32(bytes(b[ds:ds + dl])) & 0xFFFFFFFF
+        struct.pack_into("<I", b, co, crc)
+    return bytes(b)
+
+def make_unlocked_ccfg(current_ccfg):
+    """Return a modified-CCFG bytes image that, if flashed and booted, leaves
+    debug fully open. permissions -> 0xAAAAAAAA (all ALLOW), debugCfg
+    authorization -> OPEN, allowBldr -> ALLOW. All other fields (incl. the
+    appVtor, bootCfg data, userRec) are preserved from the input. CRCs are
+    recomputed."""
+    if len(current_ccfg) != 2048:
+        raise ValueError("CCFG must be exactly 2048 bytes (got %d)" % len(current_ccfg))
+    b = bytearray(current_ccfg)
+    struct.pack_into("<I", b, CCFG_OFS_PERMISSIONS, CCFG_PERM_UNLOCKED)
+    b[CCFG_OFS_AUTHORIZATION] = CCFG_DEBUG_AUTH_OPEN
+    b[CCFG_OFS_ALLOW_BLDR]    = CCFG_ALLOW_BLDR_OPEN
+    return recompute_ccfg_crcs(bytes(b))
+
+def diff_ccfg(before, after, limit=24):
+    """Yield (ofs, before_byte, after_byte) for each differing byte, up to limit."""
+    n = 0
+    for i in range(min(len(before), len(after))):
+        if before[i] != after[i]:
+            yield (i, before[i], after[i])
+            n += 1
+            if n >= limit: return
 
 # --------------------------------------------------------------- J-Link probe
 # DP regs
@@ -558,7 +641,83 @@ def pipeline_dump(pico, args, tag=""):
     okc, isoc = pico.dump_flash(0x4E020000, 0x800, args.pipeline_ccfg)
     print("[pipeline] ccfg  -> %s  ok=%s isolated_at=%s"
           % (args.pipeline_ccfg, okc, (hex(isoc) if isoc is not None else None)))
+
+    # Optional post-dump destructive unlock. Runs only if BOTH dumps succeeded
+    # (we need a complete current CCFG to build the modified one).
+    if getattr(args, "unlock_after_open", False) and ok and okc and isoc is None:
+        pipeline_unlock_ccfg(pico, args)
     return ok
+
+
+# ---------------- destructive post-dump CCFG unlock -----------------------
+
+def pipeline_unlock_ccfg(pico, args):
+    """Read the dumped CCFG, build an 'everything ALLOW + debug OPEN' CCFG with
+    correct CRCs, and (if --unlock-confirm is set) PROG_CCFG it back. Default is
+    DRY RUN: print the diff and the first bytes of the new image, do not write.
+
+    This function assumes it is called after a glitch + dump succeeded: the Pico
+    is still in TOOLS tier on an unlocked AHB-AP, and the on-chip CCFG is what
+    was just dumped to disk."""
+    try:
+        with open(args.pipeline_ccfg, "rb") as fh:
+            current = fh.read()
+    except OSError as e:
+        print("[unlock] cannot read dumped CCFG %s: %s" % (args.pipeline_ccfg, e))
+        return
+    if len(current) != 2048:
+        print("[unlock] dumped CCFG is %d B (expected 2048) — refusing" % len(current))
+        return
+    if not ccfg_allow_flash_program(current):
+        perm = struct.unpack_from("<I", current, CCFG_OFS_PERMISSIONS)[0]
+        print("[unlock] current CCFG.permissions=0x%08X — allowFlashProgram nibble is not ALLOW; "
+              "SACI PROG_CCFG would be denied. Skipping." % perm)
+        return
+    new_ccfg = make_unlocked_ccfg(current)
+
+    diffs = list(diff_ccfg(current, new_ccfg, limit=32))
+    print("[unlock] permission/debug/CRC changes (byte offset: before -> after, up to 32):")
+    for ofs, b, a in diffs:
+        tag = ""
+        if ofs == CCFG_OFS_PERMISSIONS or (CCFG_OFS_PERMISSIONS < ofs < CCFG_OFS_PERMISSIONS + 4):
+            tag = "  <- permissions"
+        elif ofs == CCFG_OFS_AUTHORIZATION:
+            tag = "  <- debugCfg.authorization"
+        elif ofs == CCFG_OFS_ALLOW_BLDR:
+            tag = "  <- debugCfg.allowBldr"
+        elif any(ofs == co or co < ofs < co + 4 for _, _, co in CCFG_CRC_PARTS):
+            tag = "  <- part CRC32"
+        print("  0x%03X: 0x%02X -> 0x%02X%s" % (ofs, b, a, tag))
+
+    perm_before = struct.unpack_from("<I", current,  CCFG_OFS_PERMISSIONS)[0]
+    perm_after  = struct.unpack_from("<I", new_ccfg, CCFG_OFS_PERMISSIONS)[0]
+    print("[unlock] permissions:  0x%08X -> 0x%08X" % (perm_before, perm_after))
+    print("[unlock] debugCfg authorization=0x%02X allowBldr=0x%02X"
+          % (new_ccfg[CCFG_OFS_AUTHORIZATION], new_ccfg[CCFG_OFS_ALLOW_BLDR]))
+
+    if args.unlock_save:
+        with open(args.unlock_save, "wb") as fh:
+            fh.write(new_ccfg)
+        print("[unlock] modified CCFG written to %s (%d B)" % (args.unlock_save, len(new_ccfg)))
+
+    if not args.unlock_confirm:
+        print("[unlock] DRY RUN — target NOT modified. Re-run with --unlock-confirm to write back.")
+        return
+
+    print("[unlock] *** DESTRUCTIVE *** sending SACI PROG_CCFG to target...")
+    ok, res = pico.prog_ccfg(new_ccfg)
+    if res is None:
+        print("[unlock] no parseable reply from Pico (serial timeout)")
+    else:
+        rc_names = {0x00: "SUCCESS", 0x81: "INVALID_ADDRESS", 0x82: "INVALID_LENGTH",
+                    0x83: "INVALID_KEY", 0x86: "NOT_ALLOWED", 0x87: "CRC32_MISMATCH"}
+        print("[unlock] PROG_CCFG result=0x%02X (%s)" % (res, rc_names.get(res, "UNKNOWN")))
+        if ok:
+            print("[unlock] success — the chip will come up with debug fully open on the next POR.")
+        else:
+            print("[unlock] write did NOT report success; the chip's CCFG state is uncertain. "
+                  "If the result is CRC32_MISMATCH, the CCFG is bricked (ROM falls back to blank "
+                  "default on next boot = debug fully open anyway).")
 
 
 # ------------------------------------------------------------------- sweep
@@ -724,6 +883,20 @@ def main():
                     help="pipeline: main-flash output file on success")
     ap.add_argument("--pipeline-flash-len", type=lambda s: int(s, 0), default=0x80000,
                     help="pipeline: main-flash dump length (default 0x80000 = 512 KB)")
+    ap.add_argument("--unlock-after-open", action="store_true",
+                    help="DESTRUCTIVE: after a successful --pipeline shot that opens AHB-AP and "
+                         "dumps flash+CCFG, modify the dumped CCFG to permissions=0xAAAAAAAA + "
+                         "debugCfg.authorization=OPEN, recompute all 4 part CRCs, and PROG_CCFG "
+                         "it back via SACI. Default is DRY RUN — prints the diff but does not "
+                         "write. Requires --unlock-confirm to actually modify the target. The "
+                         "target's current CCFG must have allowFlashProgram=ALLOW (checked from "
+                         "the dumped bytes before writing).")
+    ap.add_argument("--unlock-confirm", action="store_true",
+                    help="Together with --unlock-after-open: actually send SACI PROG_CCFG to the "
+                         "target. The chip's debug-lock state changes permanently on the next POR.")
+    ap.add_argument("--unlock-save", default=None,
+                    help="Together with --unlock-after-open: also save the modified CCFG image to "
+                         "this path (useful for review in dry-run mode).")
     ap.add_argument("--pipeline-ccfg",      default="ccfg_dump.bin",
                     help="pipeline: CCFG output file on success (region 0x4E020000)")
 

@@ -164,3 +164,32 @@ int saci_cmd(uint32_t first_word,
     }
     return SACI_OK;
 }
+
+// PROG_CCFG wire format (matches saci-tools/saci_flash.py's "ccfg" subcommand):
+//   TX = [header 0x0000000C, SACI_FLASH_KEY, 512 CCFG words LE]
+//   RX = response header carrying the result byte in bits 16..23.
+// The CCFG target address (0x4E020000) is implied by the command.
+int saci_prog_ccfg(const uint32_t words[CCFG_WORDS]) {
+    // first word 0x0000000C = cmd=0x0C, seq=0, wc=0 — exactly what saci_flash.py sends
+    const uint32_t first = (uint32_t)SACI_CMD_PROG_CCFG;
+    int r = saci_send(first, true);
+    if (r != SACI_OK) return r;
+    r = saci_send(SACI_FLASH_KEY, false);
+    if (r != SACI_OK) return r;
+    for (int i = 0; i < CCFG_WORDS; i++) {
+        r = saci_send(words[i], false);
+        if (r != SACI_OK) return r;
+    }
+    (void)wait_tx_ready();
+
+    uint32_t hdr;
+    r = saci_recv(&hdr);
+    if (r != SACI_OK) return r;
+    // Any response-data words (unexpected for PROG_CCFG, but drain for safety).
+    int rwc = (int)saci_hdr_wc(hdr);
+    for (int i = 0; i < rwc; i++) {
+        uint32_t discard;
+        if (saci_recv(&discard) != SACI_OK) break;
+    }
+    return (int)saci_hdr_result(hdr);
+}
