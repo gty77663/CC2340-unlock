@@ -5,10 +5,8 @@ SWD. These are the bench-provisioning / characterization / reverse-engineering t
 use with a J-Link + an unlocked or blank dev board. For the attack path against a *locked* part,
 see `../firmware-extraction/pico-glitcher/glitch_host.py`.
 
-Every Python script here uses the `pylink` SDK against an attached J-Link EDU Mini. The two that
-don't are `ccfg_tool.py` (pure-Python CRC/CCFG builder, J-Link optional) and `pico_ctl.py`
-(archived — moved to `archive/early-experiments/` once `glitch_host.py` covered the Pico control
-job).
+Every Python script here uses the `pylink` SDK against an attached J-Link EDU Mini. The one
+exception is `ccfg_tool.py` (pure-Python CRC/CCFG builder, J-Link optional).
 
 ## Working scripts
 
@@ -31,14 +29,6 @@ one as they figured things out. `FINDINGS.md`, `CC2340_lock_model.md`, `SACI_pro
 (`PCode_DevPro_TI_CC2340_PasswordAuth.pex` + `pex_analysis_raw.txt`) from TI's PCode DevPro
 password-auth demo. The blog post (`../writeup/BLOGPOST.md`) supersedes most of this, but these
 notes capture intermediate steps the writeup compresses or skips.
-
-## archive/early-experiments/
-
-22 one-off probes from the "trying to get SACI to speak" phase (late November / early December).
-Superseded by `saci_probe.py`, `saci_flash.py`, and the Pico pipeline in `glitch_host.py`. Kept for
-reference — several of them hit dead ends that are instructive, and the blog post occasionally
-cites what they tried. Not on the working path; most will fail outright today (e.g. the ones that
-assumed tools-client AHB would relay what the glitch now opens via unlocked AHB-AP).
 
 ## captures/
 

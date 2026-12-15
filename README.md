@@ -126,8 +126,6 @@ Current working tools:
 | `cc2340r5_jlink.ccxml` | CCStudio target configuration for the J-Link EDU Mini. |
 | `dump_rom.jlink` | JLinkExe script to read the 16 KB ROM. |
 
-Characterization scripts for the J-Link path (FCFG reads via tools-client AHB, Pico serial helper) were moved to `archive/early-experiments/` once the Pico pipeline covered their jobs end-to-end.
-
 ### saci-tools/docs/
 
 Analysis notes written during reversing:
@@ -146,13 +144,6 @@ Pulseview captures of real SACI sessions on the wire:
 
 - `swd-capture.sr` / `swd-capture.pvs` — early capture.
 - `swd-capture-50khz.sr` / `swd-capture-50khz.pvs` — slower capture of the same flow (what `saci_flash.py` was reverse-engineered from).
-
-### saci-tools/archive/early-experiments/
-
-22 Python scripts from early bring-up and characterization (late November / early December) —
-SACI bring-up attempts, FCFG reads via tools-client AHB, a standalone Pico serial helper, and
-assorted one-off probes. Superseded by `saci_probe.py`, `saci_flash.py`, and the Pico pipeline
-in `glitch_host.py`. Kept for reference but not on the working path.
 
 ## Local setup
 
